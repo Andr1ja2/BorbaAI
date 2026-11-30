@@ -1,0 +1,1 @@
+"""Korisnički interfejs igre."""
