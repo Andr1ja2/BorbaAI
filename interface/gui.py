@@ -5,6 +5,7 @@ from tkinter import messagebox, ttk
 
 from game.game_status import get_game_status
 from game.initialization import create_initial_state
+from game.moves import apply_move
 from game.rules import legal_colors, validate_color_choice
 from game.state import PLAYER_1, PLAYER_2, GameState
 
@@ -19,7 +20,6 @@ class TerritoryWindow:
         self.n_value = tk.StringVar(value="10")
         self.k_value = tk.StringVar(value="8")
         self.first_player = tk.StringVar(value="P1")
-        self.first_controller = tk.StringVar(value="Čovek")
         self.status_text = tk.StringVar(value="Unesite parametre i napravite tablu.")
         self.selected_color: int | None = None
         self.color_buttons: list[tk.Button] = []
@@ -45,17 +45,9 @@ class TerritoryWindow:
             width=5,
         ).grid(row=0, column=5, padx=4)
 
-        ttk.Label(controls, text="Prvim potezom upravlja:").grid(row=0, column=6, padx=(12, 4))
-        ttk.Combobox(
-            controls,
-            textvariable=self.first_controller,
-            values=("Čovek", "Računar"),
-            state="readonly",
-            width=10,
-        ).grid(row=0, column=7, padx=4)
-
+        ttk.Label(controls, text="Igrači: P1 protiv P2").grid(row=0, column=6, padx=(12, 4))
         ttk.Button(controls, text="Napravi tablu", command=self.create_game).grid(
-            row=0, column=8, padx=(12, 4)
+            row=0, column=7, padx=(12, 4)
         )
 
     def _create_board_and_info(self) -> None:
@@ -96,9 +88,11 @@ class TerritoryWindow:
             wraplength=240,
         ).pack(anchor="w", pady=(0, 12))
 
-        ttk.Label(info, text="Klikni na boju da je proveriš:").pack(anchor="w")
+        ttk.Label(info, text="Izaberi boju, pa odigraj potez:").pack(anchor="w")
         self.palette_frame = ttk.Frame(info)
         self.palette_frame.pack(anchor="w", pady=4)
+        self.play_button = ttk.Button(info, text="Odigraj potez", command=self.play_move)
+        self.play_button.pack(anchor="w", pady=4)
         self.result_text = ttk.Label(info, text="", wraplength=240)
         self.result_text.pack(anchor="w", pady=(6, 0))
 
@@ -107,8 +101,7 @@ class TerritoryWindow:
             n = int(self.n_value.get())
             k = int(self.k_value.get())
             player = PLAYER_1 if self.first_player.get() == "P1" else PLAYER_2
-            controller = "human" if self.first_controller.get() == "Čovek" else "computer"
-            self.state = create_initial_state(n, k, player, controller)
+            self.state = create_initial_state(n, k, player, "human")
         except ValueError as error:
             messagebox.showerror("Neispravni parametri", str(error), parent=self.root)
             return
@@ -157,14 +150,13 @@ class TerritoryWindow:
         if status.is_over:
             self.status_text.set(status.message)
         else:
-            controller = "čovek" if state.first_controller == "human" else "računar"
             self.status_text.set(
                 f"Na potezu je P{state.current_player}. "
                 f"Regioni: P1 {state.region_size(PLAYER_1)}, "
-                f"P2 {state.region_size(PLAYER_2)}. Prvi potez: {controller}."
+                f"P2 {state.region_size(PLAYER_2)}."
             )
 
-        allowed = legal_colors(state, state.current_player)
+        allowed = () if status.is_over else legal_colors(state, state.current_player)
         if allowed:
             self.legal_text.configure(text=", ".join(str(color + 1) for color in allowed)) #
         else:
@@ -187,6 +179,10 @@ class TerritoryWindow:
             )
             button.grid(row=index // 3, column=index % 3, padx=2, pady=2)
             self.color_buttons.append(button)
+            if status.is_over:
+                button.configure(state="disabled")
+
+        self.play_button.configure(state="disabled" if status.is_over else "normal")
 
     def select_color(self, color: int) -> None:
         self.selected_color = color
@@ -195,9 +191,10 @@ class TerritoryWindow:
                 relief="sunken" if index == color else "raised", 
                 borderwidth=4 if index == color else 2,
             )
-        self.check_color()
+        self.result_text.configure(text=f"Izabrana boja: {color + 1}.")
 
-    def check_color(self) -> None:
+    def play_move(self) -> None:
+        """Proverava izabranu boju i odigrava potez ako je dozvoljen."""
         if self.state is None:
             self.result_text.configure(text="Najpre napravi tablu.")
             return
@@ -206,13 +203,20 @@ class TerritoryWindow:
             self.result_text.configure(text="Izaberi boju.")
             return
 
-        valid, _ = validate_color_choice(
+        valid, message = validate_color_choice(
             self.state, self.state.current_player, self.selected_color
         )
-        if valid:
-            self.result_text.configure(text="Izabrana boja je dozvoljena.")
-        else:
-            self.result_text.configure(text="Izabrana boja nije dozvoljena.")
+        if not valid:
+            self.result_text.configure(text=message)
+            return
+
+        self.state = apply_move(
+            self.state, self.state.current_player, self.selected_color
+        )
+        self.selected_color = None
+        self.draw_board()
+        self.update_game_info()
+        self.result_text.configure(text="Potez je odigran.")
 
 
 def open_window() -> None:
