@@ -86,4 +86,4 @@ def apply_move(state: GameState, player: int, color: int) -> GameState:
         palette=state.palette,
         current_player=next_player,
         first_controller=state.first_controller,
-    ), 
+    )
