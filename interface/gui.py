@@ -1,11 +1,13 @@
 """Tkinter interfejs"""
 
+import json
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 
 from game.game_status import get_game_status
 from game.initialization import create_initial_state
 from game.moves import apply_move
+from game.persistence import load_game
 from game.rules import legal_colors, validate_color_choice
 from game.state import PLAYER_1, PLAYER_2, GameState
 
@@ -93,6 +95,10 @@ class TerritoryWindow:
         self.palette_frame.pack(anchor="w", pady=4)
         self.play_button = ttk.Button(info, text="Odigraj potez", command=self.play_move)
         self.play_button.pack(anchor="w", pady=4)
+        game_file_buttons = ttk.Frame(info)
+        game_file_buttons.pack(anchor="w", pady=(8, 0))
+        ttk.Button(game_file_buttons, text="Save Game").pack(side="left", padx=(0, 4))
+        ttk.Button(game_file_buttons, text="Load Game", command=self.load_game).pack(side="left")
         self.result_text = ttk.Label(info, text="", wraplength=240)
         self.result_text.pack(anchor="w", pady=(6, 0))
 
@@ -217,6 +223,30 @@ class TerritoryWindow:
         self.draw_board()
         self.update_game_info()
         self.result_text.configure(text="Potez je odigran.")
+
+    def load_game(self) -> None:
+        """Bira JSON datoteku i prikazuje učitano stanje igre."""
+        path = filedialog.askopenfilename(
+            parent=self.root,
+            title="Učitaj igru",
+            filetypes=(("JSON datoteke", "*.json"), ("Sve datoteke", "*.*")),
+        )
+        if not path:
+            return
+
+        try:
+            state = load_game(path)
+        except (OSError, json.JSONDecodeError, ValueError) as error:
+            messagebox.showerror("Greška pri učitavanju", str(error), parent=self.root)
+            return
+
+        self.state = state
+        self.n_value.set(str(state.size))
+        self.k_value.set(str(len(state.palette)))
+        self.selected_color = None
+        self.draw_board()
+        self.update_game_info()
+        self.result_text.configure(text="Igra je učitana.")
 
 
 def open_window() -> None:
