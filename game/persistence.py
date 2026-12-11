@@ -1,4 +1,4 @@
-"""Čitanje sačuvanog stanja igre iz JSON datoteke."""
+"""Čuvanje i čitanje stanja igre iz JSON datoteke."""
 
 import json
 from pathlib import Path
@@ -58,3 +58,20 @@ def load_game(path: str | Path) -> GameState:
     except TypeError as error:
         raise ValueError("Podaci u sačuvanoj igri nisu ispravni.") from error
     return state
+
+
+def save_game(state: GameState, path: str | Path) -> None:
+    palette_lines = ",\n".join(f'    "{index}": "{color}"' for index, color in enumerate(state.palette))
+    board_lines = ",\n".join(
+        "    " + json.dumps([[cell.color, cell.owner] for cell in row])
+        for row in state.board
+    )
+    text = (
+        "{\n"
+        f'  "palette": {{\n{palette_lines}\n  }},\n'
+        f'  "board": [\n{board_lines}\n  ],\n'
+        f'  "current_player": {state.current_player}\n'
+        "}"
+    )
+    with Path(path).open("w", encoding="utf-8", newline="\n") as save_file:
+        save_file.write(text + "\n")
