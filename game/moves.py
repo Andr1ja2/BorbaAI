@@ -87,3 +87,13 @@ def apply_move(state: GameState, player: int, color: int) -> GameState:
         current_player=next_player,
         first_controller=state.first_controller,
     )
+
+def generate_successor_states(state: GameState, player: int) -> dict[int, GameState]:
+    """
+    Generise sva moguca naredna stanja za dozvoljene boje.
+    Vraca dictionary u kojem je key svaka legalna boja a value stanje igre nakon odabira te boje
+    """
+    return {
+        color: apply_move(state, player, color)
+        for color in legal_colors(state, player)
+    }

@@ -1,6 +1,7 @@
 """Provera parametara i kreiranje pocetnog stanja igre."""
 
 import random
+import re
 from collections.abc import Sequence
 
 from game.state import NEUTRAL, PLAYER_1, PLAYER_2, Cell, GameState
@@ -10,6 +11,12 @@ PALETTE: tuple[str, ...] = (
     "#F08BB4", "#7BA8E8", "#D3935D", "#84B1A4", "#BA9DDE",
     "#C0D961", "#FA9D70", "#6DCB9A", "#E67D8E", "#9CAFD0",
 )
+HEX_COLOR_PATTERN = re.compile(r"#[0-9A-Fa-f]{6}")
+
+
+def is_valid_hex_color(value: object) -> bool:
+    """Proverava da li je tekst boje u formatu #RRGGBB."""
+    return isinstance(value, str) and HEX_COLOR_PATTERN.fullmatch(value) is not None
 
 
 def validate_parameters(n: int, k: int, first_player: int, first_controller: str) -> None:
@@ -30,6 +37,8 @@ def validate_state(state: GameState) -> None:
         raise ValueError("Stanje mora imati tablu dimenzije od 2 do 30.")
     if not 2 <= k <= 15:
         raise ValueError("Stanje mora imati od 2 do 15 boja.")
+    if any(not is_valid_hex_color(color) for color in state.palette):
+        raise ValueError("Boje u paleti moraju biti u HEX formatu #RRGGBB.")
     if state.current_player not in (PLAYER_1, PLAYER_2):
         raise ValueError("Igrac na potezu mora biti P1 ili P2.")
     if state.first_controller not in ("human", "computer"):

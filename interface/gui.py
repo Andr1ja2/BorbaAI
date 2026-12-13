@@ -23,6 +23,8 @@ class TerritoryWindow:
         self.n_value = tk.StringVar(value="10")
         self.k_value = tk.StringVar(value="8")
         self.first_player = tk.StringVar(value="P1")
+        self.game_mode = tk.StringVar(value="PvP")
+        self.first_actor = tk.StringVar(value="Čovek")
         self.status_text = tk.StringVar(value="Unesite parametre i napravite tablu.")
         self.selected_color: int | None = None
         self.color_buttons: list[tk.Button] = []
@@ -35,22 +37,50 @@ class TerritoryWindow:
         controls.pack(fill="x", padx=10, pady=10)
 
         ttk.Label(controls, text="N (2–30):").grid(row=0, column=0, padx=4)
-        ttk.Entry(controls, textvariable=self.n_value, width=5).grid(row=0, column=1, padx=4)
+        ttk.Entry(controls, textvariable=self.n_value, width=8).grid(row=0, column=1, padx=4)
         ttk.Label(controls, text="K (2–15):").grid(row=0, column=2, padx=4)
-        ttk.Entry(controls, textvariable=self.k_value, width=5).grid(row=0, column=3, padx=4)
+        ttk.Entry(controls, textvariable=self.k_value, width=8).grid(row=0, column=3, padx=4)
 
-        ttk.Label(controls, text="Prvi igrač:").grid(row=0, column=4, padx=(12, 4))
+        ttk.Label(controls, text="Režim igre:").grid(row=0, column=4, padx=(12, 4))
+        ttk.Radiobutton(
+            controls,
+            text="PvP",
+            variable=self.game_mode,
+            value="PvP",
+        ).grid(row=0, column=5, padx=4)
+        ttk.Radiobutton(
+            controls,
+            text="PvE",
+            variable=self.game_mode,
+            value="PvE",
+            state="disabled",
+        ).grid(row=0, column=6, padx=4)
+
+        ttk.Label(controls, text="Prvi igrač u PvP:").grid(row=1, column=0, padx=4, pady=(8, 0))
         ttk.Combobox(
             controls,
             textvariable=self.first_player,
             values=("P1", "P2"),
             state="readonly",
             width=5,
-        ).grid(row=0, column=5, padx=4)
+        ).grid(row=1, column=1, padx=4, pady=(8, 0))
 
-        ttk.Label(controls, text="Igrači: P1 protiv P2").grid(row=0, column=6, padx=(12, 4))
+        ttk.Label(controls, text="Ko prvi igra:").grid(
+            row=1, column=2, padx=(12, 4), pady=(8, 0)
+        )
+        ttk.Combobox(
+            controls,
+            textvariable=self.first_actor,
+            values=("Čovek", "Računar"),
+            state="disabled",
+            width=10,
+        ).grid(row=1, column=3, padx=4, pady=(8, 0))
+
+        ttk.Label(controls, text="PvP: P1 protiv P2").grid(
+            row=1, column=4, columnspan=2, padx=4, pady=(8, 0)
+        )
         ttk.Button(controls, text="Napravi tablu", command=self.create_game).grid(
-            row=0, column=7, padx=(12, 4)
+            row=1, column=6, padx=(12, 4), pady=(8, 0)
         )
 
     def _create_board_and_info(self) -> None:
@@ -104,6 +134,14 @@ class TerritoryWindow:
         self.result_text.pack(anchor="w", pady=(6, 0))
 
     def create_game(self) -> None:
+        if self.game_mode.get() != "PvP":
+            messagebox.showinfo(
+                "Režim nije dostupan",
+                "PvE će biti dostupan u III fazi projekta.",
+                parent=self.root,
+            )
+            return
+
         try:
             n = int(self.n_value.get())
             k = int(self.k_value.get())
