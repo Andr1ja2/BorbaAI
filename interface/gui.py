@@ -203,7 +203,7 @@ class TerritoryWindow:
 
         allowed = () if status.is_over else legal_colors(state, state.current_player)
         if allowed:
-            self.legal_text.configure(text=", ".join(str(color + 1) for color in allowed)) #
+            self.legal_text.configure(text=", ".join(str(color + 1) for color in allowed))
         else:
             self.legal_text.configure(text="Nema dozvoljenih boja.")
 
